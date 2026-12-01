@@ -8,7 +8,7 @@
 
 ### Bug Fixes
 
-- **Two Windows From the Tray Icon** - Double-clicking the tray icon could open two Papercut windows. It now opens one.
+- **Two Windows From the Tray Icon** - Double-clicking the tray icon could open two Papercut windows. It now opens one. Fixes [#388](https://github.com/ChangemakerStudios/Papercut-SMTP/issues/388)
 
 ### Before You Update
 
