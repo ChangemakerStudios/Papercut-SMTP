@@ -34,6 +34,28 @@ docker run -d \
 
 ---
 
+## Security
+
+The web UI and API have no login. Anyone who can reach the web port can read and delete the captured mail, see the service log and change the rules, including Forward rules that send mail on. Keep it off networks you don't trust.
+
+To make the web UI reachable from this machine only, publish the port on `127.0.0.1`:
+
+```bash
+docker run -d \
+  --name papercut \
+  -p 127.0.0.1:37408:8080 \
+  -p 2525:2525 \
+  changemakerstudiosus/papercut-smtp:latest
+```
+
+To share it with a team, put it behind a reverse proxy that requires sign-in.
+
+Invoke Process rules, which run a program when mail arrives, are off. To turn them on, set `-e EnableInvokeProcessRule=true`, and only when the web port is reachable from this machine alone or sits behind sign-in.
+
+Please use the latest version: 8.1.1 and 8.1.2 fixed security issues. Report a security problem through [GitHub's private reporting](https://github.com/ChangemakerStudios/Papercut-SMTP/security/advisories/new).
+
+---
+
 ## Port Configuration
 
 The Docker image uses **non-privileged ports by default**, allowing the container to run securely without root privileges:
@@ -95,6 +117,7 @@ docker run -d \
 - `Urls` - HTTP server URLs (default: http://0.0.0.0:8080)
 - `HttpPathPrefix` - Serve the web UI and API under a path prefix, e.g. `/webmail` (default: empty = serve at root)
 - `CorsAllowedOrigins` - Other web origins allowed to call the API and public host names Papercut answers to, separated by `;` (default: empty = none). See [Calling the API from a Web Page](#calling-the-api-from-a-web-page)
+- `EnableInvokeProcessRule` - Allow Invoke Process rules to run programs (default: false). See [Security](#security)
 
 **Security - SMTP IP Allowlist Configuration:**
 - `SmtpServer__AllowedIps` - Comma-separated list of allowed IP addresses or CIDR ranges for SMTP connections
