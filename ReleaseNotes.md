@@ -8,6 +8,7 @@
 
 ### Bug Fixes
 
+- **Update Checks Not Running** - The desktop app could go days without checking for updates on a PC that sleeps, because time asleep didn't count toward its 12-hour wait. It now checks every 4 hours by the clock, and within 10 minutes of waking once a check is due. Checking by hand while an automatic check runs no longer downloads the update twice. Fixes [#386](https://github.com/ChangemakerStudios/Papercut-SMTP/issues/386)
 - **Two Windows From the Tray Icon** - Double-clicking the tray icon could open two Papercut windows. It now opens one. Fixes [#388](https://github.com/ChangemakerStudios/Papercut-SMTP/issues/388)
 
 ### Before You Update
