@@ -91,6 +91,17 @@ internal class PapercutServiceStartup
     {
         var pathPrefix = GetHttpPathPrefix(app);
 
+        // Emails load remote images and links: never tell those servers which
+        // message was open (the URL carries its id), and never let a browser
+        // guess a content type other than the one sent.
+        app.Use(
+            (context, next) =>
+            {
+                context.Response.Headers["Referrer-Policy"] = "no-referrer";
+                context.Response.Headers.XContentTypeOptions = "nosniff";
+                return next();
+            });
+
         if (!string.IsNullOrEmpty(pathPrefix))
         {
             Log.Information("Serving HTTP under path prefix {HttpPathPrefix}", pathPrefix);

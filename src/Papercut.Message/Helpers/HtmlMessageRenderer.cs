@@ -16,6 +16,7 @@
 // limitations under the License.
 
 
+using System.Text;
 using System.Text.RegularExpressions;
 
 using MimeKit;
@@ -59,7 +60,23 @@ public static class HtmlMessageRenderer
         {
             "script", "iframe", "frame", "frameset", "applet", "object", "embed",
             // an email's own <base> would break the inline-content URLs we emit
-            "base"
+            "base",
+            // <meta name="referrer"> or http-equiv could override the viewer's
+            // no-referrer policy (leaking the message URL) or redirect the page
+            "meta",
+            // SVG animation can set an href to a script URL after sanitizing
+            "set", "animate"
+        };
+
+    /// <summary>
+    ///     Attributes dropped from every element. referrerpolicy overrides the
+    ///     viewer's no-referrer policy, so a remote image would receive the
+    ///     message's URL; ping reports clicks to a remote server.
+    /// </summary>
+    private static readonly HashSet<string> _droppedAttributes =
+        new(StringComparer.OrdinalIgnoreCase)
+        {
+            "referrerpolicy", "ping"
         };
 
     /// <summary>
@@ -77,7 +94,8 @@ public static class HtmlMessageRenderer
     private static readonly HashSet<string> _urlAttributes =
         new(StringComparer.OrdinalIgnoreCase)
         {
-            "href", "src", "action", "formaction", "background", "poster", "srcset"
+            "href", "src", "action", "formaction", "background", "poster", "srcset",
+            "xlink:href"
         };
 
     private static readonly Regex _unsafeScheme =
@@ -152,10 +170,32 @@ public static class HtmlMessageRenderer
 
     private static bool IsUnsafeUrl(string value)
     {
-        if (_unsafeScheme.IsMatch(value)) return true;
+        // Check the URL the way a browser reads it: the URL parser deletes
+        // tab, LF and CR anywhere and trims leading C0 controls and spaces,
+        // so "java&#9;script:" is still a javascript: URL.
+        var normalized = NormalizeForSchemeCheck(value);
+
+        if (_unsafeScheme.IsMatch(normalized)) return true;
 
         // data: URLs can carry markup; images are the common legitimate case
-        return _dataUrl.IsMatch(value) && !_dataImageUrl.IsMatch(value);
+        return _dataUrl.IsMatch(normalized) && !_dataImageUrl.IsMatch(normalized);
+    }
+
+    private static string NormalizeForSchemeCheck(string value)
+    {
+        var builder = new StringBuilder(value.Length);
+
+        foreach (var c in value)
+        {
+            if (c is '\t' or '\n' or '\r') continue;
+
+            // leading C0 controls and spaces are trimmed
+            if (builder.Length == 0 && c <= '\u0020') continue;
+
+            builder.Append(c);
+        }
+
+        return builder.ToString();
     }
 
     /// <summary>The rendered body plus everything treated as an attachment.</summary>
@@ -288,7 +328,8 @@ public static class HtmlMessageRenderer
             // on* handlers cannot run in a script-less frame, but they should
             // not survive into anything that later renders this html
             if (attribute.Name.StartsWith("on", StringComparison.OrdinalIgnoreCase)
-                || attribute.Name.Equals("srcdoc", StringComparison.OrdinalIgnoreCase))
+                || attribute.Name.Equals("srcdoc", StringComparison.OrdinalIgnoreCase)
+                || _droppedAttributes.Contains(attribute.Name))
             {
                 return;
             }

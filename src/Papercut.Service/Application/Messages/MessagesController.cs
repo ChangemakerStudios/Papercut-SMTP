@@ -263,6 +263,10 @@ public class MessagesController(
     ///     frame / event-handler content removed. Clients should prefer this
     ///     over the raw HtmlBody on the detail DTO.
     /// </summary>
+    internal const string HtmlBodyContentSecurityPolicy =
+        "sandbox allow-popups allow-popups-to-escape-sandbox; "
+        + "script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+
     [HttpGet("{id}/html")]
     public async Task<ActionResult> GetHtml(string id, CancellationToken token = default)
     {
@@ -282,6 +286,12 @@ public class MessagesController(
                     ? null
                     : $"{contentsBase}/{Uri.EscapeDataString(contentId)}";
             });
+
+        // The UI writes this into a sandboxed iframe; opened directly in a tab
+        // it would be a page on this origin. The CSP sandbox gives it an opaque
+        // origin with no script, so anything the sanitizer misses cannot run
+        // or reach the API.
+        Response.Headers.ContentSecurityPolicy = HtmlBodyContentSecurityPolicy;
 
         return Content(rendered.Html, "text/html; charset=utf-8");
     }

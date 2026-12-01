@@ -58,7 +58,8 @@ public static class BootstrapLogger
                 .Enrich.With<EnvironmentEnricher>()
                 .Enrich.FromLogContext()
                 .Enrich.WithProperty("AppName", appMeta.AppName)
-                .Enrich.WithProperty("AppVersion", appMeta.AppVersion);
+                .Enrich.WithProperty("AppVersion", appMeta.AppVersion)
+                .Destructure.With<SecretMaskingDestructuringPolicy>();
 
         if (Debugger.IsAttached)
         {
