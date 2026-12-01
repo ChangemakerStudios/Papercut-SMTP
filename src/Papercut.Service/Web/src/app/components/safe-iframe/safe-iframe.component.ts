@@ -210,8 +210,11 @@ export class SafeIframeComponent implements AfterViewInit, OnChanges, OnDestroy 
 
   private openLink(href: string): void {
     // a new tab would execute a javascript:/data: URL in a window that
-    // inherits this origin -- never hand it an email-controlled scheme
-    if (/^\s*(javascript|data|vbscript):/i.test(href)) {
+    // inherits this origin -- never hand it an email-controlled scheme.
+    // Browsers drop tab/LF/CR anywhere in a URL and trim leading controls,
+    // so "java\tscript:" is still javascript: -- check what they will run.
+    const normalized = href.replace(/[\t\n\r]/g, '').replace(/^[\u0000-\u0020]+/, '');
+    if (/^(javascript|data|vbscript):/i.test(normalized)) {
       this.toastService.showWarning('Blocked a link with an unsafe scheme');
       return;
     }

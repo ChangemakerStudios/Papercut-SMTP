@@ -1,5 +1,13 @@
 # Release Notes
 
+## Papercut SMTP v8.1.2 [Unreleased]
+
+### Security
+
+- **Please Update** - Two more fixes found by security researchers. (Thanks!)
+- **SMTP Passwords in the Log** - In 8.0.2 through 8.1.1, when a Forward or Relay rule failed to send, the service wrote the rule's saved SMTP password to its log, and the web UI's log view (`/api/logs`) showed it to anyone who could reach the web port. The log now shows the rule with the password masked. See [GHSA-rq83-x3vm-cx9g](https://github.com/ChangemakerStudios/Papercut-SMTP/security/advisories/GHSA-rq83-x3vm-cx9g). Reported by EZO Labs Security.
+- **Script Links in Emails** - An email could hide a `javascript:` link from the HTML cleaner by splitting the word with a tab, and could make a remote image send it the message's address. Together these let someone who could only send mail run script in Papercut if you opened the email's HTML on its own and clicked the link. Both gaps are closed, and an email's HTML opened on its own can no longer run any script at all. See [GHSA-jhvc-47mg-qh95](https://github.com/ChangemakerStudios/Papercut-SMTP/security/advisories/GHSA-jhvc-47mg-qh95). Reported by kta1kri.
+
 ## Papercut SMTP v8.1.1 [2026-11-25]
 
 ### Security

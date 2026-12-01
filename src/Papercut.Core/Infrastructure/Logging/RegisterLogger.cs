@@ -67,6 +67,7 @@ internal sealed class RegisterLogging
                         .Enrich.FromLogContext()
                         .Enrich.WithProperty("AppName", appMeta.AppName)
                         .Enrich.WithProperty("AppVersion", appMeta.AppVersion)
+                        .Destructure.With<SecretMaskingDestructuringPolicy>()
                         .Filter.ByExcluding(ExcludeTcpClientDisposeBugException)
                         // shared: multiple Papercut processes (UI + service, or two
                         // service instances) must be able to write the same log file;

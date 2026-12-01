@@ -71,7 +71,14 @@ public abstract class BaseRelayRuleDispatch<T> : IRuleDispatcher<T>
 
     protected virtual void HandleSendFailure(T rule, MessageEntry messageEntry, Exception exception)
     {
-        // log failure
-        Logger.Error(exception, "Failure sending {@MessageEntry} for rule {@Rule}", messageEntry, rule);
+        // Never destructure the rule: it carries the SMTP password, and the
+        // service serves its recent log from /api/logs. Description masks it.
+        Logger.Error(
+            exception,
+            "Failure sending {MessageFile} for {RuleType} rule {RuleId}: {RuleDescription}",
+            messageEntry.Name,
+            rule.Type,
+            rule.Id,
+            rule.Description);
     }
 }
