@@ -6,6 +6,10 @@
 
 - **Skip the Delete Prompt** - Tick **Never ask for confirmation on delete** in the Delete prompt to delete selected messages straight away. Turn the prompt back on under **Options**. Delete All still always asks. (Thanks, [ischyrus](https://github.com/ischyrus)!)
 
+### Bug Fixes
+
+- **Update Checks Not Running** - The desktop app could go days without checking for updates on a PC that sleeps, because time asleep didn't count toward its 12-hour wait. It now checks every 4 hours by the clock, and within 10 minutes of waking once a check is due. Checking by hand while an automatic check runs no longer downloads the update twice.
+
 ### Before You Update
 
 - **Windows Service Zip Has No Tray App** - The Windows Service download no longer includes the Service Tray Manager (`TrayNotification` folder). The desktop app now does its job: it finds an installed Papercut Service, shows its mail and gives new-mail notifications. If you start the tray app from a shortcut or at login, remove that and install the desktop app instead.
