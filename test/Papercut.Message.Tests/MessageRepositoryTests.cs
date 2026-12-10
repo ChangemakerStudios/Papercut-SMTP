@@ -56,6 +56,34 @@ public class MessageRepositoryTests
         }
     }
 
+    [Test]
+    public void LoadMessages_SkipsSymlinkedFiles()
+    {
+        var outside = Path.Combine(Path.GetTempPath(), $"PapercutSecret_{Guid.NewGuid()}.json");
+        File.WriteAllText(outside, "{\"SmtpPassword\":\"secret\"}");
+        File.WriteAllText(Path.Combine(_testDirectory, "real.eml"), "Subject: real\r\n\r\nbody");
+
+        try
+        {
+            try
+            {
+                File.CreateSymbolicLink(Path.Combine(_testDirectory, "linked.eml"), outside);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+            {
+                // Windows without Developer Mode can't create symlinks
+                Assert.Ignore($"Can't create a symlink here: {ex.Message}");
+            }
+
+            _repository.LoadMessages().Select(m => m.Name).Should().Equal("real.eml");
+            MessageRepository.IsLink(new FileInfo(Path.Combine(_testDirectory, "linked.eml"))).Should().BeTrue();
+        }
+        finally
+        {
+            File.Delete(outside);
+        }
+    }
+
     #region GetFullMailFilename Tests
 
     [Test]
@@ -91,6 +119,24 @@ public class MessageRepositoryTests
         filename.Should().NotContain("|");
         filename.Should().NotContain("*");
         filename.Should().NotContain("?");
+    }
+
+    [TestCase("';touch${IFS}smtp_exec_marker;#x")]
+    [TestCase("\"$(id)\" `id` & calc | more > out < in")]
+    [TestCase("%PATH% ^& !x! @(1) {a} [b] ~c = +d")]
+    public void GetFullMailFilename_WithShellSyntax_KeepsNoShellCharacters(string subject)
+    {
+        var filename = Path.GetFileName(_repository.GetFullMailFilename(subject));
+
+        // what an Invoke Process rule's %e receives: nothing a shell parses
+        filename.Should().MatchRegex(@"^[\p{L}\p{Nd} _.,()-]+\.eml$");
+    }
+
+    [Test]
+    public void GetFullMailFilename_KeepsReadableSubjects()
+    {
+        Path.GetFileName(_repository.GetFullMailFilename("Re: Order (#42), ready - 测试"))
+            .Should().Contain("Re_ Order (_42), ready - 测试");
     }
 
     [Test]

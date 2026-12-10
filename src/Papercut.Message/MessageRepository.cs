@@ -89,13 +89,40 @@ public class MessageRepository(IPathConfigurator pathConfigurator, ILogger logge
     /// </summary>
     public virtual IEnumerable<MessageEntry> LoadMessages()
     {
-        return pathConfigurator.LoadPaths.SelectMany(
-            p => Directory.GetFiles(p, IMessageRepository.MessageFileSearchPattern)).Select(file => new MessageEntry(file));
+        return pathConfigurator.LoadPaths
+            .SelectMany(p => Directory.GetFiles(p, IMessageRepository.MessageFileSearchPattern))
+            .Select(file => new FileInfo(file))
+            .Where(info => !IsLink(info))
+            .Select(info => new MessageEntry(info));
+    }
+
+    /// <summary>
+    ///     A symlink or junction named *.eml is not mail Papercut received: someone
+    ///     who can write to the message folder could point one at a file only the
+    ///     service can read and download it as a "message". Papercut never follows one.
+    /// </summary>
+    public static bool IsLink(FileSystemInfo info)
+    {
+        try
+        {
+            // LinkTarget, not the ReparsePoint attribute: OneDrive's cloud files
+            // are reparse points too, and a message folder in OneDrive is normal
+            return info.LinkTarget != null;
+        }
+        catch (IOException)
+        {
+            // gone or unreadable: not a message to serve either
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return true;
+        }
     }
 
     public virtual string GetFullMailFilename(string mailSubject)
     {
-        var validPart = MakeValidFileName(mailSubject.Truncate(40)!, "subject unknown");
+        var validPart = MakeShellSafeName(mailSubject.Truncate(40), "subject unknown");
 
         var dateTimeFormatted = DateTime.Now.ToString(MessageEntry.DateTimeFormat);
 
@@ -126,7 +153,28 @@ public class MessageRepository(IPathConfigurator pathConfigurator, ILogger logge
         return fileName;
     }
 
-    /// <summary>Replaces characters in <c>text</c> that are not allowed in 
+    /// <summary>
+    ///     The sender picks the Subject, and an Invoke Process rule puts the file
+    ///     name into a command line (%e). Keep only characters no shell treats
+    ///     specially inside single or double quotes (sh, cmd, PowerShell): letters,
+    ///     digits, space and <c>-_.,()</c>. Anything else becomes <c>_</c>.
+    /// </summary>
+    public static string MakeShellSafeName(string? inputText, string emptyText)
+    {
+        var text = (inputText ?? string.Empty).Trim();
+        var sb = new StringBuilder(text.Length);
+
+        foreach (var ch in text)
+        {
+            sb.Append(char.IsLetterOrDigit(ch) || ch is ' ' or '-' or '_' or '.' or ',' or '(' or ')' ? ch : '_');
+        }
+
+        var result = sb.ToString().Trim(' ', '.');
+
+        return result.Length == 0 ? emptyText : result;
+    }
+
+    /// <summary>Replaces characters in <c>text</c> that are not allowed in
     /// file names with the specified replacement character.<para/>
     /// https://stackoverflow.com/questions/620605/how-to-make-a-valid-windows-filename-from-an-arbitrary-string/25223884#25223884
     /// </summary>

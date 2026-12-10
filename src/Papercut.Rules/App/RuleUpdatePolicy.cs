@@ -15,6 +15,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+using System.Globalization;
+
 using Papercut.Core.Domain.Rules;
 using Papercut.Rules.Domain.Invoking;
 using Papercut.Rules.Domain.Relaying;
@@ -86,9 +88,29 @@ public static class RuleUpdatePolicy
 
     private static bool IsSameConnection(RelayRule a, RelayRule b)
     {
-        return string.Equals((a.SmtpServer ?? string.Empty).Trim(), (b.SmtpServer ?? string.Empty).Trim(), StringComparison.OrdinalIgnoreCase)
+        return string.Equals(CanonicalHost(a.SmtpServer), CanonicalHost(b.SmtpServer), StringComparison.Ordinal)
                && a.SmtpPort == b.SmtpPort
                && a.SmtpUseSSL == b.SmtpUseSSL
                && string.Equals(a.SmtpUsername ?? string.Empty, b.SmtpUsername ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    ///     The host as DNS resolves it. A case-insensitive compare of the raw text
+    ///     called σ and ς the same, though they are different domains
+    ///     (xn--4xa / xn--3xa): compare the ASCII form, lowercased, exactly.
+    /// </summary>
+    private static string CanonicalHost(string? host)
+    {
+        var trimmed = (host ?? string.Empty).Trim().TrimEnd('.');
+
+        try
+        {
+            return new IdnMapping().GetAscii(trimmed).ToLowerInvariant();
+        }
+        catch (ArgumentException)
+        {
+            // not a valid DNS name: only the identical text counts as the same server
+            return "\0" + trimmed;
+        }
     }
 }

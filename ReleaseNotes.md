@@ -1,6 +1,14 @@
 # Release Notes
 
-## Papercut SMTP v8.2.0 [Unreleased]
+## Papercut SMTP v8.2.0 [2026-12-09]
+
+### Security
+
+- **Please Update** - Four more fixes for reports from security researchers. (Thanks!)
+- **Relay Passwords Sent Without TLS** - A Forward or Relay rule with a password and SSL turned off sent the password in the clear when the server didn't offer STARTTLS, and someone on the network path could remove that offer to get it. Rules with a password now require TLS: STARTTLS must succeed, or the send fails without sending the password. See [GHSA-w9jf-26v4-c2fv](https://github.com/ChangemakerStudios/Papercut-SMTP/security/advisories/GHSA-w9jf-26v4-c2fv). Reported by glenaster.
+- **Email Subject in Invoke Process Rules** - The Subject becomes part of the message's file name, which an Invoke Process rule passes to its command as `%e`. On Linux, a Subject with quotes or `;` could run its own command when the rule ran a shell. File names now keep only letters, digits, spaces and `-_.,()` from the Subject. Invoke Process rules are off unless you turned them on. See [GHSA-7jvp-vjf8-pxmp](https://github.com/ChangemakerStudios/Papercut-SMTP/security/advisories/GHSA-7jvp-vjf8-pxmp). Reported by rexpository.
+- **Linked Files in the Message Folder** - Papercut showed a symlink named `.eml` in its message folder as a message, so someone who could write to that folder could read a file only the service could, such as `rules.json`, through the web UI. Papercut now ignores links there. See [GHSA-xxf7-j73f-g6v9](https://github.com/ChangemakerStudios/Papercut-SMTP/security/advisories/GHSA-xxf7-j73f-g6v9). Reported by rezhv.
+- **Saved Password Kept for a Look-Alike Server** - When a rule's server changed, the saved password was kept if the new name matched the old one ignoring case. That let a few different international domain names count as the same server. Server names are now compared in the form DNS uses. See [GHSA-x4vp-269r-8mq7](https://github.com/ChangemakerStudios/Papercut-SMTP/security/advisories/GHSA-x4vp-269r-8mq7). Reported by grapealbacore.
 
 ### Improvements
 
@@ -13,6 +21,7 @@
 
 ### Before You Update
 
+- **Relay Rules With a Password Need TLS** - If a Forward or Relay rule sends a password to a server that doesn't offer STARTTLS, sending now fails, and the log says the server didn't set up TLS. Turn on SSL for port 465, use a server that supports STARTTLS, or remove the password if the server doesn't need one.
 - **Windows Service Zip Has No Tray App** - The Windows Service download no longer includes the Service Tray Manager (`TrayNotification` folder). The desktop app now does its job: it finds an installed Papercut Service, shows its mail and gives new-mail notifications. If you start the tray app from a shortcut or at login, remove that and install the desktop app instead.
 
 ## Papercut SMTP v8.1.2 [2026-11-30]

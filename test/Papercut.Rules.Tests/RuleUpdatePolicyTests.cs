@@ -111,6 +111,26 @@ public class RuleUpdatePolicyTests
             .Should().Be("secret");
     }
 
+    [TestCase("smtp.σ.example", "smtp.ς.example")] // xn--4xa vs xn--3xa
+    [TestCase("smtp.example.com", "smtp.exampIe.com")]
+    [TestCase("smtp.example.com", "smtp.example.com.attacker.example")]
+    public void FindStoredSmtpPassword_DifferentHostThatCompareEqualIgnoringCase_ReturnsNull(string storedHost, string incomingHost)
+    {
+        var stored = Forward(storedHost, password: "secret");
+
+        RuleUpdatePolicy.FindStoredSmtpPassword(Forward(incomingHost), stored.Id, [stored])
+            .Should().BeNull();
+    }
+
+    [Test]
+    public void FindStoredSmtpPassword_InternationalHostInUnicodeOrAscii_StillMatches()
+    {
+        var stored = Forward("smtp.bücher.example", password: "secret");
+
+        RuleUpdatePolicy.FindStoredSmtpPassword(Forward("SMTP.xn--bcher-kva.example"), stored.Id, [stored])
+            .Should().Be("secret");
+    }
+
     [TestCase("attacker.example", 25, false, "user")]
     [TestCase("smtp.example.com", 2525, false, "user")]
     [TestCase("smtp.example.com", 25, true, "user")]

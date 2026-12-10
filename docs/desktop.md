@@ -38,7 +38,7 @@ Select a message to inspect every layer of it:
 
 Papercut can act on messages automatically as they arrive:
 
-- **Forward** — pass received messages along to another SMTP server (supports authentication)
+- **Forward** — pass received messages along to another SMTP server (supports authentication; with a password, the server must support TLS)
 - **Relay** — send received messages on to their original recipients through another SMTP server
 - **Conditional Forward** — forward only messages whose headers or body match a regular expression, optionally retrying on failure
 - **Invoke Process** — run a program for each new message (`%e` in the arguments is the message file). Off by default; see [Invoke Process rules](service.md#invoke-process-rules)
