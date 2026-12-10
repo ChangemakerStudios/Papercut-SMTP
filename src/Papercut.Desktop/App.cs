@@ -63,6 +63,8 @@ internal sealed class App : Application
 
     private MainWindow? _window;
 
+    private bool _creatingWindow;
+
     private DispatcherTimer? _timer;
 
     private bool _exiting;
@@ -166,9 +168,24 @@ internal sealed class App : Application
 
     private void ShowWindow()
     {
+        // Creating the window can run the message loop, so a double-click on the
+        // tray icon reached here a second time before _window was set and opened
+        // a second window. The outer call shows the window; this one has nothing to do.
+        if (_creatingWindow) return;
+
         if (_window == null)
         {
-            _window = new MainWindow(_settings, () => _ = _supervisor.ResolveAsync(_shutdown.Token));
+            _creatingWindow = true;
+
+            try
+            {
+                _window = new MainWindow(_settings, () => _ = _supervisor.ResolveAsync(_shutdown.Token));
+            }
+            finally
+            {
+                _creatingWindow = false;
+            }
+
             _window.OpenExternallyRequested += OpenExternally;
             _window.SetService(_supervisor.IsStarting ? null : _supervisor.BaseUri, _supervisor.StatusText);
             _window.SetMenu(_windowMenu);

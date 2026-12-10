@@ -44,23 +44,49 @@ public static class RelayRuleExtensions
             Timeout = 30000
         };
 
+        var hasCredentials = HasCredentials(forwardRule);
+
         await client.ConnectAsync(
             forwardRule.SmtpServer,
             forwardRule.SmtpPort,
-            forwardRule.SmtpUseSSL ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.Auto,
+            GetSocketOptions(forwardRule),
             token);
 
         // Note: since we don't have an OAuth2 token, disable
         // the XOAUTH2 authentication mechanism.
         client.AuthenticationMechanisms.Remove("XOAUTH2");
 
-        if (!string.IsNullOrWhiteSpace(forwardRule.SmtpPassword)
-            && !string.IsNullOrWhiteSpace(forwardRule.SmtpUsername))
+        if (hasCredentials)
         {
+            // never hand the password to a connection someone on the path could read
+            if (!client.IsSecure)
+            {
+                await client.DisconnectAsync(true, token);
+                client.Dispose();
+
+                throw new AuthenticationException(
+                    $"{forwardRule.SmtpServer}:{forwardRule.SmtpPort} did not set up TLS, so the password was not sent");
+            }
+
             // Note: only needed if the SMTP server requires authentication
             await client.AuthenticateAsync(forwardRule.SmtpUsername, forwardRule.SmtpPassword, token);
         }
 
         return client;
+    }
+
+    private static bool HasCredentials(RelayRule rule) =>
+        !string.IsNullOrWhiteSpace(rule.SmtpPassword) && !string.IsNullOrWhiteSpace(rule.SmtpUsername);
+
+    /// <summary>
+    ///     With a password to send, TLS is required: STARTTLS must succeed, or the
+    ///     connection fails. Auto would carry on in cleartext when the server (or
+    ///     someone rewriting its reply) leaves STARTTLS out. Port 465 is implicit TLS.
+    /// </summary>
+    private static SecureSocketOptions GetSocketOptions(RelayRule rule)
+    {
+        if (rule.SmtpUseSSL || (HasCredentials(rule) && rule.SmtpPort == 465)) return SecureSocketOptions.SslOnConnect;
+
+        return HasCredentials(rule) ? SecureSocketOptions.StartTls : SecureSocketOptions.Auto;
     }
 }

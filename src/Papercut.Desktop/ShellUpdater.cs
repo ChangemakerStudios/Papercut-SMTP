@@ -30,9 +30,20 @@ internal sealed class ShellUpdater
 {
     public const string RepositoryUrl = "https://github.com/ChangemakerStudios/Papercut-SMTP";
 
-    private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(12);
+    internal static readonly TimeSpan CheckInterval = TimeSpan.FromHours(4);
+
+    // Task.Delay doesn't count time asleep on Windows, so a single long delay
+    // stretched to days on a laptop that sleeps. Wake often and measure the
+    // interval on the wall clock instead; this also catches up soon after wake.
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMinutes(10);
 
     private readonly UpdateManager? _manager;
+
+    // A manual check and the timer running together each downloaded the update
+    // and one failed on the other's file.
+    private readonly SemaphoreSlim _checkLock = new(1, 1);
+
+    private DateTime _lastCheckUtc = DateTime.MinValue;
 
     public ShellUpdater()
     {
@@ -78,21 +89,44 @@ internal sealed class ShellUpdater
 
                 while (!token.IsCancellationRequested)
                 {
-                    await CheckAsync();
-                    await Task.Delay(CheckInterval, token);
+                    if (PendingUpdate == null && IsCheckDue(_lastCheckUtc, DateTime.UtcNow))
+                        await CheckAsync();
+
+                    await Task.Delay(PollInterval, token);
                 }
             },
             token);
     }
 
+    internal static bool IsCheckDue(DateTime lastCheckUtc, DateTime nowUtc) =>
+        // a clock set backwards counts as due, rather than waiting it out
+        nowUtc - lastCheckUtc >= CheckInterval || nowUtc < lastCheckUtc;
+
     public async Task<UpdateCheckResult> CheckAsync()
     {
         if (_manager == null || !IsInstalled) return UpdateCheckResult.NotInstalled;
-        if (PendingUpdate != null) return UpdateCheckResult.Ready;
+
+        await _checkLock.WaitAsync();
 
         try
         {
-            var update = await _manager.CheckForUpdatesAsync();
+            return await CheckLockedAsync();
+        }
+        finally
+        {
+            _checkLock.Release();
+        }
+    }
+
+    private async Task<UpdateCheckResult> CheckLockedAsync()
+    {
+        if (PendingUpdate != null) return UpdateCheckResult.Ready;
+
+        _lastCheckUtc = DateTime.UtcNow;
+
+        try
+        {
+            var update = await _manager!.CheckForUpdatesAsync();
 
             if (update == null)
             {

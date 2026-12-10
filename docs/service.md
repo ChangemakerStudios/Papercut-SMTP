@@ -77,6 +77,8 @@ To allow them, set `EnableInvokeProcessRule` in `appsettings.json` and restart t
 
 Or set the environment variable `EnableInvokeProcessRule=true` (Docker: `-e EnableInvokeProcessRule=true`). It can't be changed from the web UI or the API. Only turn it on when the web UI is reachable from this machine alone (`Urls` on `127.0.0.1`, which is how the desktop app starts the service) or sits behind authentication.
 
+`%e` in the arguments is replaced with the message file's full path. Its name contains the email's Subject, which the sender chooses, reduced to letters, digits, spaces and `-_.,()`. The path can contain spaces, so put quotes around `%e`.
+
 **Rate limiting** — reject mail once a quota is hit, so you can test how your application
 handles a mail server that is throttling it (`appsettings.json`):
 
