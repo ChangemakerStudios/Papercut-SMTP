@@ -95,7 +95,7 @@ public class MessageRepository(IPathConfigurator pathConfigurator, ILogger logge
 
     public virtual string GetFullMailFilename(string mailSubject)
     {
-        var validPart = MakeValidFileName(mailSubject.Truncate(40)!, "subject unknown");
+        var validPart = MakeShellSafeName(mailSubject.Truncate(40), "subject unknown");
 
         var dateTimeFormatted = DateTime.Now.ToString(MessageEntry.DateTimeFormat);
 
@@ -126,7 +126,28 @@ public class MessageRepository(IPathConfigurator pathConfigurator, ILogger logge
         return fileName;
     }
 
-    /// <summary>Replaces characters in <c>text</c> that are not allowed in 
+    /// <summary>
+    ///     The sender picks the Subject, and an Invoke Process rule puts the file
+    ///     name into a command line (%e). Keep only characters no shell treats
+    ///     specially inside single or double quotes (sh, cmd, PowerShell): letters,
+    ///     digits, space and <c>-_.,()</c>. Anything else becomes <c>_</c>.
+    /// </summary>
+    public static string MakeShellSafeName(string? inputText, string emptyText)
+    {
+        var text = (inputText ?? string.Empty).Trim();
+        var sb = new StringBuilder(text.Length);
+
+        foreach (var ch in text)
+        {
+            sb.Append(char.IsLetterOrDigit(ch) || ch is ' ' or '-' or '_' or '.' or ',' or '(' or ')' ? ch : '_');
+        }
+
+        var result = sb.ToString().Trim(' ', '.');
+
+        return result.Length == 0 ? emptyText : result;
+    }
+
+    /// <summary>Replaces characters in <c>text</c> that are not allowed in
     /// file names with the specified replacement character.<para/>
     /// https://stackoverflow.com/questions/620605/how-to-make-a-valid-windows-filename-from-an-arbitrary-string/25223884#25223884
     /// </summary>

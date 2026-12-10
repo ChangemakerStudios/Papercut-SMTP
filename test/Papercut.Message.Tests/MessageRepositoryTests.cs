@@ -93,6 +93,24 @@ public class MessageRepositoryTests
         filename.Should().NotContain("?");
     }
 
+    [TestCase("';touch${IFS}smtp_exec_marker;#x")]
+    [TestCase("\"$(id)\" `id` & calc | more > out < in")]
+    [TestCase("%PATH% ^& !x! @(1) {a} [b] ~c = +d")]
+    public void GetFullMailFilename_WithShellSyntax_KeepsNoShellCharacters(string subject)
+    {
+        var filename = Path.GetFileName(_repository.GetFullMailFilename(subject));
+
+        // what an Invoke Process rule's %e receives: nothing a shell parses
+        filename.Should().MatchRegex(@"^[\p{L}\p{Nd} _.,()-]+\.eml$");
+    }
+
+    [Test]
+    public void GetFullMailFilename_KeepsReadableSubjects()
+    {
+        Path.GetFileName(_repository.GetFullMailFilename("Re: Order (#42), ready - 测试"))
+            .Should().Contain("Re_ Order (_42), ready - 测试");
+    }
+
     [Test]
     public void GetFullMailFilename_WithEmptySubject_UsesDefault()
     {
