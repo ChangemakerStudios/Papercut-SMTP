@@ -56,6 +56,34 @@ public class MessageRepositoryTests
         }
     }
 
+    [Test]
+    public void LoadMessages_SkipsSymlinkedFiles()
+    {
+        var outside = Path.Combine(Path.GetTempPath(), $"PapercutSecret_{Guid.NewGuid()}.json");
+        File.WriteAllText(outside, "{\"SmtpPassword\":\"secret\"}");
+        File.WriteAllText(Path.Combine(_testDirectory, "real.eml"), "Subject: real\r\n\r\nbody");
+
+        try
+        {
+            try
+            {
+                File.CreateSymbolicLink(Path.Combine(_testDirectory, "linked.eml"), outside);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+            {
+                // Windows without Developer Mode can't create symlinks
+                Assert.Ignore($"Can't create a symlink here: {ex.Message}");
+            }
+
+            _repository.LoadMessages().Select(m => m.Name).Should().Equal("real.eml");
+            MessageRepository.IsLink(new FileInfo(Path.Combine(_testDirectory, "linked.eml"))).Should().BeTrue();
+        }
+        finally
+        {
+            File.Delete(outside);
+        }
+    }
+
     #region GetFullMailFilename Tests
 
     [Test]

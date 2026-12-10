@@ -89,8 +89,35 @@ public class MessageRepository(IPathConfigurator pathConfigurator, ILogger logge
     /// </summary>
     public virtual IEnumerable<MessageEntry> LoadMessages()
     {
-        return pathConfigurator.LoadPaths.SelectMany(
-            p => Directory.GetFiles(p, IMessageRepository.MessageFileSearchPattern)).Select(file => new MessageEntry(file));
+        return pathConfigurator.LoadPaths
+            .SelectMany(p => Directory.GetFiles(p, IMessageRepository.MessageFileSearchPattern))
+            .Select(file => new FileInfo(file))
+            .Where(info => !IsLink(info))
+            .Select(info => new MessageEntry(info));
+    }
+
+    /// <summary>
+    ///     A symlink or junction named *.eml is not mail Papercut received: someone
+    ///     who can write to the message folder could point one at a file only the
+    ///     service can read and download it as a "message". Papercut never follows one.
+    /// </summary>
+    public static bool IsLink(FileSystemInfo info)
+    {
+        try
+        {
+            // LinkTarget, not the ReparsePoint attribute: OneDrive's cloud files
+            // are reparse points too, and a message folder in OneDrive is normal
+            return info.LinkTarget != null;
+        }
+        catch (IOException)
+        {
+            // gone or unreadable: not a message to serve either
+            return true;
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return true;
+        }
     }
 
     public virtual string GetFullMailFilename(string mailSubject)

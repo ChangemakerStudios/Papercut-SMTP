@@ -199,6 +199,13 @@ public class MessageWatcher : IDisposable
         try
         {
             var info = new FileInfo(fullPath);
+
+            if (MessageRepository.IsLink(info))
+            {
+                this._logger.Warning("Ignoring {MessageFile}: it is a link, not a message file", fullPath);
+                return;
+            }
+
             var retryCount = 0;
 
             do
