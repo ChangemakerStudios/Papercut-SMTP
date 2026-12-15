@@ -1,6 +1,6 @@
 # Release Notes
 
-## Papercut SMTP v8.2.1 [Unreleased]
+## Papercut SMTP v8.2.1 [2026-12-15]
 
 ### Security
 
