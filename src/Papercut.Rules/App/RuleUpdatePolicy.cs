@@ -98,10 +98,12 @@ public static class RuleUpdatePolicy
     ///     The host as DNS resolves it. A case-insensitive compare of the raw text
     ///     called σ and ς the same, though they are different domains
     ///     (xn--4xa / xn--3xa): compare the ASCII form, lowercased, exactly.
+    ///     A trailing dot stays: "smtp.company." is absolute, "smtp.company" may
+    ///     go through the resolver's search list, and they can reach different servers.
     /// </summary>
     private static string CanonicalHost(string? host)
     {
-        var trimmed = (host ?? string.Empty).Trim().TrimEnd('.');
+        var trimmed = (host ?? string.Empty).Trim();
 
         try
         {

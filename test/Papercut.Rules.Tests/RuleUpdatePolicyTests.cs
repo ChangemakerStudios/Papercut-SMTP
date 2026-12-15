@@ -114,6 +114,8 @@ public class RuleUpdatePolicyTests
     [TestCase("smtp.σ.example", "smtp.ς.example")] // xn--4xa vs xn--3xa
     [TestCase("smtp.example.com", "smtp.exampIe.com")]
     [TestCase("smtp.example.com", "smtp.example.com.attacker.example")]
+    [TestCase("smtp.company", "smtp.company.")] // relative vs absolute: can resolve differently
+    [TestCase("smtp.company.", "smtp.company")]
     public void FindStoredSmtpPassword_DifferentHostThatCompareEqualIgnoringCase_ReturnsNull(string storedHost, string incomingHost)
     {
         var stored = Forward(storedHost, password: "secret");
