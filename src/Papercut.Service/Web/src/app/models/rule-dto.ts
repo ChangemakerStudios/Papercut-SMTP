@@ -53,6 +53,11 @@ export interface RuleDto {
   smtpPassword?: string | null;
   /** Read-only: whether the server holds a password for this rule. */
   hasSmtpPassword?: boolean | null;
+  /**
+   * The username is the password (a provider token, as with Postmark), so the server
+   * hides it too. Sent back with an empty username, it means "the same as the password".
+   */
+  smtpUsernameIsPassword?: boolean | null;
   toBcc?: string | null;
   fromEmail?: string | null;
   toEmail?: string | null;

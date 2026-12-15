@@ -115,7 +115,8 @@ import {
                 <span>Use SSL</span>
               </label>
               <label class="field-label" for="rule-user">Username</label>
-              <input id="rule-user" class="pc-input" [(ngModel)]="rule.smtpUsername" autocomplete="off" />
+              <input id="rule-user" class="pc-input" [(ngModel)]="rule.smtpUsername" autocomplete="off"
+                [placeholder]="rule.smtpUsernameIsPassword ? '(same as the saved password)' : ''" />
               <label class="field-label" for="rule-pass">Password</label>
               <input id="rule-pass" class="pc-input" type="password" [(ngModel)]="rule.smtpPassword" autocomplete="new-password"
                 [placeholder]="rule.hasSmtpPassword ? '(saved — leave blank to keep)' : ''" />
