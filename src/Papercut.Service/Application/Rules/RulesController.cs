@@ -116,6 +116,14 @@ public class RulesController(
         /// <summary>Read-only: whether a password is stored for this rule.</summary>
         public bool HasSmtpPassword { get; set; }
 
+        /// <summary>
+        ///     True when the username is the password (a provider token, as with
+        ///     Postmark): SmtpUsername is then left out of responses like the
+        ///     password. On a PUT, an empty SmtpUsername with this set means the
+        ///     username is the password: the one sent, or the stored one.
+        /// </summary>
+        public bool SmtpUsernameIsPassword { get; set; }
+
         public string? ToBcc { get; set; }
 
         public string? FromEmail { get; set; }
@@ -156,7 +164,8 @@ public class RulesController(
                 dto.SmtpServer = relay.SmtpServer;
                 dto.SmtpPort = relay.SmtpPort;
                 dto.SmtpUseSSL = relay.SmtpUseSSL;
-                dto.SmtpUsername = relay.SmtpUsername;
+                dto.SmtpUsernameIsPassword = relay.UsernameIsPassword();
+                dto.SmtpUsername = dto.SmtpUsernameIsPassword ? null : relay.SmtpUsername;
                 dto.HasSmtpPassword = !string.IsNullOrEmpty(relay.SmtpPassword);
                 dto.ToBcc = relay.ToBcc;
             }
@@ -216,7 +225,18 @@ public class RulesController(
             rule.Name = this.Name ?? string.Empty;
             rule.IsEnabled = this.IsEnabled;
 
-            if (rule is RelayRule relay && this.SmtpPassword is null && existing is not null)
+            if (rule is RelayRule tokenRule && this.SmtpUsernameIsPassword && string.IsNullOrEmpty(this.SmtpUsername))
+            {
+                // the caller never saw the username: it is the password sent now,
+                // or the stored token when the server is unchanged
+                var token = !string.IsNullOrEmpty(this.SmtpPassword)
+                    ? this.SmtpPassword
+                    : existing is null ? null : RuleUpdatePolicy.FindStoredSmtpToken(tokenRule, this.Id, existing);
+
+                tokenRule.SmtpUsername = token ?? string.Empty;
+                tokenRule.SmtpPassword = token ?? string.Empty;
+            }
+            else if (rule is RelayRule relay && this.SmtpPassword is null && existing is not null)
             {
                 relay.SmtpPassword = RuleUpdatePolicy.FindStoredSmtpPassword(relay, this.Id, existing) ?? string.Empty;
             }

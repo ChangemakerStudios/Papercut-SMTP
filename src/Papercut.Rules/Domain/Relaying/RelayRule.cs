@@ -141,9 +141,22 @@ public class RelayRule : NewMessageRuleBase
         }
     }
 
+    /// <summary>
+    ///     Some providers (Postmark) use one API token as both the username and the
+    ///     password; the username is then as secret as the password.
+    ///     A method, not a property: properties are saved to rules.json and listed in Description.
+    /// </summary>
+    public bool UsernameIsPassword() =>
+        !string.IsNullOrEmpty(this.SmtpUsername) && this.SmtpUsername == this.SmtpPassword;
+
     protected override IEnumerable<KeyValuePair<string, Lazy<object>>> GetPropertiesForDescription()
     {
-        return base.GetPropertiesForDescription().Concat(this.GetProperties());
+        var usernameIsPassword = this.UsernameIsPassword();
+
+        return base.GetPropertiesForDescription().Concat(
+            this.GetProperties().Select(p => usernameIsPassword && p.Key == "SMTP Username"
+                ? KeyValuePair.Create(p.Key, new Lazy<object?>(() => "***********"))
+                : p));
     }
 
     #region Begin Static Container Registrations

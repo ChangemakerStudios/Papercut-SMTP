@@ -70,6 +70,27 @@ public static class RuleUpdatePolicy
     }
 
     /// <summary>
+    ///     For a rule whose username is its password (a provider token, as with
+    ///     Postmark), which the API hides along with the password: the stored token,
+    ///     under the same rules as <see cref="FindStoredSmtpPassword" /> except that
+    ///     the username isn't compared, because the caller never saw it.
+    /// </summary>
+    public static string? FindStoredSmtpToken(
+        RelayRule incoming,
+        Guid? incomingId,
+        IEnumerable<IRule> existing)
+    {
+        var candidates = existing.OfType<RelayRule>()
+            .Where(s => s.UsernameIsPassword() && IsSameServer(s, incoming))
+            .ToList();
+
+        var match = candidates.FirstOrDefault(s => incomingId.HasValue && s.Id == incomingId.Value)
+                    ?? candidates.FirstOrDefault();
+
+        return match?.SmtpPassword;
+    }
+
+    /// <summary>
     ///     Removes Invoke Process rules unless they are enabled, so a rule
     ///     stored before the setting existed (or arriving by another path)
     ///     does not run.
@@ -88,20 +109,27 @@ public static class RuleUpdatePolicy
 
     private static bool IsSameConnection(RelayRule a, RelayRule b)
     {
+        return IsSameServer(a, b)
+               && string.Equals(a.SmtpUsername ?? string.Empty, b.SmtpUsername ?? string.Empty, StringComparison.Ordinal);
+    }
+
+    private static bool IsSameServer(RelayRule a, RelayRule b)
+    {
         return string.Equals(CanonicalHost(a.SmtpServer), CanonicalHost(b.SmtpServer), StringComparison.Ordinal)
                && a.SmtpPort == b.SmtpPort
-               && a.SmtpUseSSL == b.SmtpUseSSL
-               && string.Equals(a.SmtpUsername ?? string.Empty, b.SmtpUsername ?? string.Empty, StringComparison.Ordinal);
+               && a.SmtpUseSSL == b.SmtpUseSSL;
     }
 
     /// <summary>
     ///     The host as DNS resolves it. A case-insensitive compare of the raw text
     ///     called σ and ς the same, though they are different domains
     ///     (xn--4xa / xn--3xa): compare the ASCII form, lowercased, exactly.
+    ///     A trailing dot stays: "smtp.company." is absolute, "smtp.company" may
+    ///     go through the resolver's search list, and they can reach different servers.
     /// </summary>
     private static string CanonicalHost(string? host)
     {
-        var trimmed = (host ?? string.Empty).Trim().TrimEnd('.');
+        var trimmed = (host ?? string.Empty).Trim();
 
         try
         {

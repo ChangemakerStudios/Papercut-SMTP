@@ -267,6 +267,31 @@ public class MessagesController(
         "sandbox allow-popups allow-popups-to-escape-sandbox; "
         + "script-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
 
+    /// <summary>
+    ///     For raw messages and MIME sections, whose content the sender chose:
+    ///     an opaque origin with no script, whatever the content type.
+    /// </summary>
+    internal const string DownloadContentSecurityPolicy =
+        "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'";
+
+    /// <summary>
+    ///     Never empty: an empty FileDownloadName drops Content-Disposition, and the
+    ///     browser then shows the part inline. On Linux a filename of "/" normalized
+    ///     to "".
+    /// </summary>
+    internal static string DownloadFileName(MimePart mimePart)
+    {
+        foreach (var candidate in new[] { mimePart.FileName, mimePart.ContentId })
+        {
+            if (string.IsNullOrWhiteSpace(candidate)) continue;
+
+            var normalized = FileHelper.NormalizeFilename(candidate).Trim('.', '_', ' ');
+            if (normalized.Length > 0) return normalized;
+        }
+
+        return "section";
+    }
+
     [HttpGet("{id}/html")]
     public async Task<ActionResult> GetHtml(string id, CancellationToken token = default)
     {
@@ -306,6 +331,8 @@ public class MessagesController(
             {
                 FileDownloadName = Uri.EscapeDataString(messageId)
             };
+
+        Response.Headers.ContentSecurityPolicy = DownloadContentSecurityPolicy;
 
         return response;
     }
@@ -361,8 +388,13 @@ public class MessagesController(
         var response = new MimePartFileStreamResult(
             mimePart.Content,
             $"{mimePart.ContentType.MediaType}/{mimePart.ContentType.MediaSubtype}");
-        var filename = mimePart.FileName ?? mimePart.ContentId ?? Guid.NewGuid().ToString();
-        response.FileDownloadName = Uri.EscapeDataString(FileHelper.NormalizeFilename(filename));
+        response.FileDownloadName = Uri.EscapeDataString(DownloadFileName(mimePart));
+
+        // The part's type and bytes are the sender's: never let one run as a page
+        // on this origin. An attachment disposition makes the browser download it
+        // (<img> and the like still load it), and the sandbox CSP covers anything
+        // opened directly anyway.
+        Response.Headers.ContentSecurityPolicy = DownloadContentSecurityPolicy;
 
         return response;
     }
