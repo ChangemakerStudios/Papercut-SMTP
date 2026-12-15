@@ -175,6 +175,52 @@ public class RuleUpdatePolicyTests
 
     #endregion
 
+    #region FindStoredSmtpToken
+
+    private const string Token = "POSTMARK-SERVER-TOKEN-CANARY";
+
+    [Test]
+    public void FindStoredSmtpToken_SameServer_ReturnsTheToken()
+    {
+        var stored = Forward("smtp.postmarkapp.com", 587, user: Token, password: Token);
+
+        RuleUpdatePolicy.FindStoredSmtpToken(Forward("smtp.postmarkapp.com", 587, user: ""), stored.Id, [stored])
+            .Should().Be(Token);
+    }
+
+    [TestCase("attacker.example", 587, false)]
+    [TestCase("smtp.postmarkapp.com.", 587, false)]
+    [TestCase("smtp.postmarkapp.com", 2525, false)]
+    [TestCase("smtp.postmarkapp.com", 587, true)]
+    public void FindStoredSmtpToken_ChangedServer_ReturnsNull(string server, int port, bool ssl)
+    {
+        var stored = Forward("smtp.postmarkapp.com", 587, user: Token, password: Token);
+
+        RuleUpdatePolicy.FindStoredSmtpToken(Forward(server, port, ssl, user: ""), stored.Id, [stored])
+            .Should().BeNull();
+    }
+
+    [Test]
+    public void FindStoredSmtpToken_OrdinaryUsername_IsNotAToken()
+    {
+        var stored = Forward("smtp.example.com", user: "user", password: "secret");
+
+        RuleUpdatePolicy.FindStoredSmtpToken(Forward("smtp.example.com", user: ""), stored.Id, [stored])
+            .Should().BeNull();
+    }
+
+    [Test]
+    public void Description_MasksAUsernameThatIsThePassword()
+    {
+        var token = Forward("smtp.postmarkapp.com", 587, user: Token, password: Token);
+        var ordinary = Forward("smtp.example.com", user: "relay-user", password: "secret");
+
+        token.Description.Should().NotContain(Token);
+        ordinary.Description.Should().Contain("relay-user").And.NotContain("secret");
+    }
+
+    #endregion
+
     #region WithoutInvokeProcessRules
 
     [Test]
