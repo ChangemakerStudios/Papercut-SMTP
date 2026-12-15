@@ -31,9 +31,21 @@ public class McpController(McpEndpointState endpointState) : ControllerBase
         {
             Enabled = enabled,
             Url = enabled
-                ? $"{this.Request.Scheme}://{this.Request.Host}{this.Request.PathBase}{McpServerSettings.EndpointPath}"
+                ? $"{this.PublicScheme()}://{this.Request.Host}{this.Request.PathBase}{McpServerSettings.EndpointPath}"
                 : null
         };
+    }
+
+    /// <summary>
+    ///     Behind a TLS-terminating proxy the request reaches us as http; the URL
+    ///     shown for copying into an MCP client should be the https one the proxy
+    ///     serves. Only used to display the URL, so trusting the header is harmless.
+    /// </summary>
+    private string PublicScheme()
+    {
+        var forwarded = this.Request.Headers["X-Forwarded-Proto"].ToString().Split(',')[0].Trim();
+
+        return forwarded.Equals("https", StringComparison.OrdinalIgnoreCase) ? "https" : this.Request.Scheme;
     }
 
     public class McpStatusDto
