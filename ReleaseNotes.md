@@ -1,5 +1,18 @@
 # Release Notes
 
+## Papercut SMTP v8.2.1 [Unreleased]
+
+### Security
+
+- **Please Update** - Fixes for more reports from security researchers. (Thanks!)
+- **Script in Email Attachments** - An email could include an HTML part with a file name Papercut couldn't use, such as `/`. Papercut then showed that part as a web page instead of downloading it, and a script in it ran as Papercut, where it could read your mail and change your rules, if you clicked a link to it in the email. Email parts and raw messages now always download, and can't run script even when opened directly. See [GHSA-8wwm-c248-5f7c](https://github.com/ChangemakerStudios/Papercut-SMTP/security/advisories/GHSA-8wwm-c248-5f7c). Reported by rexpository.
+- **Postmark Tokens in Rules and the Log** - Postmark uses one API token as both the SMTP username and password. Papercut hid the password but showed the username in the Rules API and in the log after a failed send. When a rule's username is the same as its password, Papercut now hides it too. See [GHSA-mhcf-47q5-72q6](https://github.com/ChangemakerStudios/Papercut-SMTP/security/advisories/GHSA-mhcf-47q5-72q6) and [GHSA-mv2x-f2rj-cv93](https://github.com/ChangemakerStudios/Papercut-SMTP/security/advisories/GHSA-mv2x-f2rj-cv93). Reported by rexpository.
+- **Saved Password Kept for a Name With a Trailing Dot** - 8.2.0's new server name check ignored a trailing dot, but `smtp.example.` and `smtp.example` can reach different servers. Changing a rule's server that way now clears its saved password. See [GHSA-x2w6-8mf7-8rgh](https://github.com/ChangemakerStudios/Papercut-SMTP/security/advisories/GHSA-x2w6-8mf7-8rgh). Reported by garnetarc.
+
+### Bug Fixes
+
+- **MCP Address Behind a Proxy** - Behind a reverse proxy that handles HTTPS, the MCP address in Options showed `http://`. It now shows `https://` when the proxy sends `X-Forwarded-Proto: https`. (Thanks, garnetarc!)
+
 ## Papercut SMTP v8.2.0 [2026-12-09]
 
 ### Security
