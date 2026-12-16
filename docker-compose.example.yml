@@ -7,7 +7,7 @@ services:
     container_name: papercut-smtp
     ports:
       # Web UI
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
       # SMTP (plain - default)
       - "2525:2525"
     volumes:
@@ -34,7 +34,7 @@ services:
     profiles:
       - tls  # Enable with: docker-compose --profile tls up
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
       - "587:587"  # STARTTLS port
     volumes:
       - papercut-data-tls:/app/Incoming

@@ -1,4 +1,4 @@
-﻿# Service & Web UI
+﻿﻿# Service & Web UI
 
 The **Papercut SMTP Service** is an optional background component that receives email even when the desktop app isn't running — as a Windows Service or a [Docker container](docker.md) — and includes a browser-based UI for viewing messages.
 
@@ -7,7 +7,7 @@ The **Papercut SMTP Service** is an optional background component that receives 
 
 ## Web UI
 
-The service serves a web interface at **http://localhost:8080** by default. The [desktop app](desktop.md) shows the same UI in its window:
+The service serves a web interface at **http://localhost:8080** by default, reachable from this machine only (before 8.3.0 the Windows Service listened on all interfaces). The Docker image listens on all interfaces inside the container, and its `-p` mapping decides who can reach it. The [desktop app](desktop.md) shows the same UI in its window:
 
 ![Papercut SMTP Web UI - Message List](https://raw.githubusercontent.com/ChangemakerStudios/Papercut-SMTP/develop/graphics/PapercutV8-List-1.png)
 
