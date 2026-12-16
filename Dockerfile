@@ -57,6 +57,11 @@ COPY --from=publish /app/publish .
 # Use Production environment which configures non-privileged ports (2525, 8080)
 ENV ASPNETCORE_ENVIRONMENT=Production
 
+# Listen on every interface inside the container, or a published port reaches nothing.
+# Outside the container, -p decides who can reach it: -p 127.0.0.1:8080:8080 keeps it on this machine.
+# (appsettings.json defaults to localhost, for the Windows Service.)
+ENV Urls=http://0.0.0.0:8080
+
 # HTTP (non-privileged port)
 EXPOSE 8080
 

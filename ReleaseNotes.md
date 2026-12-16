@@ -1,5 +1,11 @@
 # Release Notes
 
+## Papercut SMTP v8.3.0 [Unreleased]
+
+### Before You Update
+
+- **Windows Service Web UI Only on This Machine** - The Windows Service's web UI now listens on `localhost:8080`, so only this machine can reach it. Before, it listened on every network interface, though the web UI has no login. If you open it from other machines, set `Urls` to `http://0.0.0.0:8080` in `appsettings.json`, and only on a network you trust or behind a proxy that requires sign-in. The Docker image is unchanged; its examples now publish the web UI on `127.0.0.1` only. (Thanks, glyphanchor, for the report!)
+
 ## Papercut SMTP v8.2.1 [2026-12-15]
 
 ### Security

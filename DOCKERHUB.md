@@ -18,7 +18,7 @@ docker pull changemakerstudiosus/papercut-smtp:latest
 # Run with default configuration
 docker run -d \
   --name papercut \
-  -p 37408:8080 \
+  -p 127.0.0.1:37408:8080 \
   -p 2525:2525 \
   changemakerstudiosus/papercut-smtp:latest
 ```
@@ -38,21 +38,11 @@ docker run -d \
 
 The web UI and API have no login. Anyone who can reach the web port can read and delete the captured mail, see the service log and change the rules, including Forward rules that send mail on. Keep it off networks you don't trust.
 
-To make the web UI reachable from this machine only, publish the port on `127.0.0.1`:
-
-```bash
-docker run -d \
-  --name papercut \
-  -p 127.0.0.1:37408:8080 \
-  -p 2525:2525 \
-  changemakerstudiosus/papercut-smtp:latest
-```
-
-To share it with a team, put it behind a reverse proxy that requires sign-in.
+The examples here publish the web UI on `127.0.0.1`, so only this machine can reach it. Drop `127.0.0.1:` to open it to your network. To share it with a team, put it behind a reverse proxy that requires sign-in.
 
 Invoke Process rules, which run a program when mail arrives, are off. To turn them on, set `-e EnableInvokeProcessRule=true`, and only when the web port is reachable from this machine alone or sits behind sign-in.
 
-Please use the latest version: 8.1.1 and 8.1.2 fixed security issues. Report a security problem through [GitHub's private reporting](https://github.com/ChangemakerStudios/Papercut-SMTP/security/advisories/new).
+Please use the latest version: 8.1.1 through 8.2.1 fixed security issues. Report a security problem through [GitHub's private reporting](https://github.com/ChangemakerStudios/Papercut-SMTP/security/advisories/new).
 
 ---
 
@@ -80,7 +70,7 @@ If you want the service available on traditional ports **on your host**, you can
 # Map to traditional ports on the host
 docker run -d \
   --name papercut \
-  -p 80:8080 \
+  -p 127.0.0.1:80:8080 \
   -p 25:2525 \
   changemakerstudiosus/papercut-smtp:latest
 ```
@@ -101,7 +91,7 @@ docker run -d \
   -e SmtpServer__IP=0.0.0.0 \
   -e SmtpServer__Port=2525 \
   -e Urls=http://0.0.0.0:8080 \
-  -p 8080:8080 \
+  -p 127.0.0.1:8080:8080 \
   -p 2525:2525 \
   changemakerstudiosus/papercut-smtp:latest
 ```
@@ -114,7 +104,7 @@ docker run -d \
 - `SmtpServer__AllowedIps` - IP allowlist for SMTP connections (default: "*" = all IPs allowed)
 - `SmtpServer__RateLimit` - Message reception rate limit as `<count>/<window>`, e.g. `500/1h` (default: "*" = no limit)
 - `SmtpServer__RateLimitReplyCode` - SMTP reply code returned once the rate limit is hit (default: 451)
-- `Urls` - HTTP server URLs (default: http://0.0.0.0:8080)
+- `Urls` - HTTP server URLs (in the image: http://0.0.0.0:8080; `-p` decides who can reach it)
 - `HttpPathPrefix` - Serve the web UI and API under a path prefix, e.g. `/webmail` (default: empty = serve at root)
 - `CorsAllowedOrigins` - Other web origins allowed to call the API and public host names Papercut answers to, separated by `;` (default: empty = none). See [Calling the API from a Web Page](#calling-the-api-from-a-web-page)
 - `EnableInvokeProcessRule` - Allow Invoke Process rules to run programs (default: false). See [Security](#security)
@@ -144,7 +134,7 @@ Mount your own `appsettings.Production.json`:
 docker run -d \
   --name papercut \
   -v /path/to/your/appsettings.Production.json:/app/appsettings.Production.json:ro \
-  -p 8080:8080 \
+  -p 127.0.0.1:8080:8080 \
   -p 2525:2525 \
   changemakerstudiosus/papercut-smtp:latest
 ```
@@ -174,7 +164,7 @@ By default, emails are stored inside the container and will be lost when the con
 ```bash
 docker run -d \
   --name papercut \
-  -p 37408:8080 \
+  -p 127.0.0.1:37408:8080 \
   -p 2525:2525 \
   -v papercut-messages:/app/Incoming \
   changemakerstudiosus/papercut-smtp:latest
@@ -185,7 +175,7 @@ docker run -d \
 ```bash
 docker run -d \
   --name papercut \
-  -p 37408:8080 \
+  -p 127.0.0.1:37408:8080 \
   -p 2525:2525 \
   -v /path/on/host/messages:/app/Incoming \
   changemakerstudiosus/papercut-smtp:latest
@@ -205,7 +195,7 @@ services:
     image: changemakerstudiosus/papercut-smtp:latest
     container_name: papercut-smtp
     ports:
-      - "37408:8080"  # Web UI
+      - "127.0.0.1:37408:8080"  # Web UI
       - "2525:2525"   # SMTP
     volumes:
       - papercut-messages:/app/Incoming
@@ -239,7 +229,7 @@ Papercut SMTP supports optional TLS/STARTTLS encryption and SMTP authentication 
 ```bash
 docker run -d \
   --name papercut-tls \
-  -p 8080:8080 \
+  -p 127.0.0.1:8080:8080 \
   -p 587:587 \
   -e SmtpServer__Port=587 \
   -e SmtpServer__CertificateFindType=FindBySubjectName \
@@ -270,7 +260,7 @@ Then use the thumbprint in your Docker configuration:
 ```bash
 docker run -d \
   --name papercut-tls \
-  -p 8080:8080 \
+  -p 127.0.0.1:8080:8080 \
   -p 587:587 \
   -e SmtpServer__Port=587 \
   -e SmtpServer__CertificateFindType=FindByThumbprint \
@@ -288,7 +278,7 @@ services:
     image: changemakerstudiosus/papercut-smtp:latest
     container_name: papercut-smtp-tls
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
       - "587:587"  # STARTTLS port
     volumes:
       - papercut-messages:/app/Incoming
@@ -419,7 +409,7 @@ Restrict SMTP connections to specific IP addresses or networks using the `SmtpSe
 docker run -d \
   --name papercut \
   -e SmtpServer__AllowedIps=192.168.1.0/24 \
-  -p 8080:8080 \
+  -p 127.0.0.1:8080:8080 \
   -p 2525:2525 \
   changemakerstudiosus/papercut-smtp:latest
 ```
@@ -429,7 +419,7 @@ docker run -d \
 docker run -d \
   --name papercut \
   -e SmtpServer__AllowedIps=192.168.1.0/24,10.0.0.0/8,172.16.0.0/12 \
-  -p 8080:8080 \
+  -p 127.0.0.1:8080:8080 \
   -p 2525:2525 \
   changemakerstudiosus/papercut-smtp:latest
 ```
@@ -439,7 +429,7 @@ docker run -d \
 docker run -d \
   --name papercut \
   -e SmtpServer__AllowedIps=192.168.1.100,192.168.1.101 \
-  -p 8080:8080 \
+  -p 127.0.0.1:8080:8080 \
   -p 2525:2525 \
   changemakerstudiosus/papercut-smtp:latest
 ```
@@ -450,7 +440,7 @@ services:
   papercut:
     image: changemakerstudiosus/papercut-smtp:latest
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
       - "2525:2525"
     environment:
       - SmtpServer__AllowedIps=192.168.1.0/24,10.0.0.0/8
@@ -474,14 +464,14 @@ When running behind a reverse proxy or Kubernetes ingress, the web UI and API ca
 docker run -d \
   --name papercut \
   -e HttpPathPrefix=/webmail \
-  -p 8080:8080 \
+  -p 127.0.0.1:8080:8080 \
   -p 2525:2525 \
   changemakerstudiosus/papercut-smtp:latest
 ```
 
 **Access the web UI at:** http://localhost:8080/webmail/
 
-Requests without the prefix continue to work, so proxies that strip the prefix before forwarding are also supported. **Note for prefix-stripping proxies:** if your proxy strips the prefix, it must also redirect the bare prefix (`/webmail` → `/webmail/`) itself — the app only sees `/` and cannot issue that redirect. Forwarding the full prefix (with `HttpPathPrefix` set) avoids this entirely.
+Requests without the prefix continue to work, so proxies that strip the prefix before forwarding are also supported. A proxy that strips the prefix must also redirect `/webmail` to `/webmail/` itself, since the app only sees `/`.
 
 ### Calling the API from a Web Page
 
@@ -493,7 +483,7 @@ To let your own page call Papercut, list its origin. Separate several with `;`:
 docker run -d \
   --name papercut \
   -e "CorsAllowedOrigins=http://localhost:3000;https://tools.example.com" \
-  -p 8080:8080 \
+  -p 127.0.0.1:8080:8080 \
   -p 2525:2525 \
   changemakerstudiosus/papercut-smtp:latest
 ```
@@ -513,7 +503,7 @@ docker run -d \
   --name papercut \
   -e SmtpServer__IP=::0 \
   -e Urls=http://[::]:8080 \
-  -p 8080:8080 \
+  -p 127.0.0.1:8080:8080 \
   -p 2525:2525 \
   changemakerstudiosus/papercut-smtp:latest
 ```
@@ -537,7 +527,7 @@ docker run -d \
 ```bash
 docker run -d \
   --name papercut \
-  -p 37408:8080 \
+  -p 127.0.0.1:37408:8080 \
   -p 2525:2525 \
   -v papercut-messages:/app/Incoming \
   -v papercut-logs:/app/logs \
@@ -641,7 +631,7 @@ kubectl port-forward svc/papercut-smtp 37408:8080 2525:2525
 **Solution:** Use the default non-privileged ports (2525, 8080) or map ports at the host level:
 ```bash
 # Correct - map at host level
-docker run -d -p 25:2525 -p 80:8080 changemakerstudiosus/papercut-smtp:latest
+docker run -d -p 25:2525 -p 127.0.0.1:80:8080 changemakerstudiosus/papercut-smtp:latest
 
 # Avoid - requires special permissions
 docker run -d --sysctl net.ipv4.ip_unprivileged_port_start=0 changemakerstudiosus/papercut-smtp:latest
@@ -665,7 +655,7 @@ Named volumes are managed by Docker and permissions are handled automatically:
 ```bash
 docker run -d \
   --name papercut \
-  -p 37408:8080 \
+  -p 127.0.0.1:37408:8080 \
   -p 2525:2525 \
   -v papercut-messages:/app/Incoming \
   changemakerstudiosus/papercut-smtp:latest
@@ -681,7 +671,7 @@ chown -R 1654:1654 /path/on/host/messages
 
 docker run -d \
   --name papercut \
-  -p 37408:8080 \
+  -p 127.0.0.1:37408:8080 \
   -p 2525:2525 \
   -v /path/on/host/messages:/app/Incoming \
   changemakerstudiosus/papercut-smtp:latest
@@ -694,7 +684,7 @@ Use `--user` to run the container as your host user so it can write to your dire
 docker run -d \
   --name papercut \
   --user "$(id -u):$(id -g)" \
-  -p 37408:8080 \
+  -p 127.0.0.1:37408:8080 \
   -p 2525:2525 \
   -v /path/on/host/messages:/app/Incoming \
   changemakerstudiosus/papercut-smtp:latest
@@ -753,8 +743,7 @@ A line like `Blocked GET /main-RVU45O6T.js from https://mail.example.com` means 
 
 **Checks:**
 1. View logs: `docker logs papercut`
-2. Verify WebView2 or other dependencies aren't causing issues (should not affect service)
-3. Check for port conflicts with existing services
+2. Check for port conflicts with existing services
 
 ---
 

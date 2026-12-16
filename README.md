@@ -32,10 +32,10 @@ Run it — Papercut is immediately listening on port `25` (`2525` on macOS). Con
 ## Docker
 
 ```bash
-docker run -d -p 8080:8080 -p 2525:2525 changemakerstudiosus/papercut-smtp:latest
+docker run -d -p 127.0.0.1:8080:8080 -p 2525:2525 changemakerstudiosus/papercut-smtp:latest
 ```
 
-Web UI at **http://localhost:8080**, SMTP on **localhost:2525**. Details on [Docker Hub](https://hub.docker.com/r/changemakerstudiosus/papercut-smtp).
+Web UI at **http://localhost:8080**, SMTP on **localhost:2525**. The web UI has no login, so this keeps it on your machine; drop `127.0.0.1:` to share it. Details on [Docker Hub](https://hub.docker.com/r/changemakerstudiosus/papercut-smtp).
 
 ## MCP Server (AI Agents)
 
